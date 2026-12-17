@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Project-specific ---
+# data you are not allowed to publish
+data/raw/*
+!data/raw/prices_TEMPLATE.csv
+data/processed/*
+!data/processed/.gitkeep
+model/*.xlsx
+# Python / Jupyter clutter
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
