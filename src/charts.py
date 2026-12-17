@@ -3,9 +3,13 @@ charts.py – charts in the report style: black text, grey and one green accent,
 """
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick
+from matplotlib import font_manager
 
 NAVY, GREY = "#6DA544", "#A6A6A6"   # NAVY = accent colour (green), kept name for simplicity
-plt.rcParams.update({"font.family": ["Arial", "Liberation Sans", "DejaVu Sans"], "font.size": 9, "axes.spines.top": False,
+# use Arial if it is installed, otherwise a look-alike – avoids font warnings on Linux/Mac
+_installed = {f.name for f in font_manager.fontManager.ttflist}
+FONT = next((f for f in ["Arial", "Liberation Sans", "Helvetica", "DejaVu Sans"] if f in _installed), "DejaVu Sans")
+plt.rcParams.update({"font.family": FONT, "font.size": 9, "axes.spines.top": False,
                      "axes.spines.right": False, "axes.titleweight": "bold", "axes.titlesize": 10})
 
 

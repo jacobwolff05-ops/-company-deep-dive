@@ -1,5 +1,7 @@
 # Swiss Mid-Cap Deep Dive – [Company]
 
+![tests](https://github.com/jacobwolff05-ops/-company-deep-dive/actions/workflows/tests.yml/badge.svg)
+
 Independent student project analysing one Swiss small/mid cap from six perspectives:
 equity research, credit, strategic options, pension-fund risk, governance/AML and private-client advice.
 This repository contains the Python part: portfolio risk for a (fictional) Swiss pension fund and a sanctions-screening process.
@@ -28,6 +30,7 @@ swiss-midcap-deep-dive/
 │   └── 03_screening.ipynb    <- sanctions screening and log (report chapter 5)
 ├── src/                      <- reusable functions used by the notebooks
 │   ├── data.py, risk.py, screening.py, model_io.py, charts.py
+├── tests/                    <- automated checks of the risk and screening logic (pytest)
 └── outputs/                  <- risk_results.xlsx, screening_log.xlsx, figures/*.png
 ```
 
@@ -40,10 +43,13 @@ swiss-midcap-deep-dive/
 5. Everything first runs on **demo data**. When it works, edit `config.py`:
    set `USE_DEMO_DATA = False`, choose your data source, fill in the tickers and your names list.
 
+## Tests
+`pytest` checks the core logic: weights add up to 100%, risk contributions sum to total volatility, stress-test arithmetic, BVV2 and single-position limit checks, that missing data is never treated as a 0% return, and the name matching (umlauts, word order, legal forms). On every push, GitHub Actions runs the tests and all three notebooks on demo data (badge above).
+
 ## Method
 - Data: monthly returns of index proxies and the company share, [start]–[end], source: [Yahoo Finance / SIX / university terminal].
 - Risk: covariance-based risk contributions, historical Value at Risk and expected shortfall (95%), maximum drawdown, tracking error vs. the strategy benchmark.
-- Compliance: bandwidths from the (fictional) investment regulation and the BVV2 Art. 55 category limits.
+- Compliance: bandwidths from the (fictional) investment regulation, the BVV2 Art. 55 category limits and the single-company limit (Art. 54a).
 - Stress tests: instantaneous shocks per asset class (see `config.py`), impact on the funding ratio.
 - Screening: name normalisation, fuzzy matching (token-sort ratio) with a review threshold; human review of every potential hit.
 

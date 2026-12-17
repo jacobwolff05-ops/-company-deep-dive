@@ -68,10 +68,28 @@ def make_demo_prices(keys, start="2016-01-31", months=120, seed=42):
 def to_monthly_returns(prices):
     """Month-end prices -> simple monthly returns (0.01 = +1%)."""
     monthly = prices.resample("ME").last()            # last price of every month
-    returns = monthly.pct_change().iloc[1:]           # first row has no previous month
-    if "CASH" not in returns.columns:                 # no cash data: assume 0% return
-        returns["CASH"] = 0.0
+    # fill_method=None: a missing price stays missing (no silent 0% return)
+    returns = monthly.pct_change(fill_method=None).iloc[1:]   # first row has no previous month
+    if "CASH" not in returns.columns or returns["CASH"].isna().all():
+        returns["CASH"] = 0.0                         # no cash data: assume 0% return
     return returns
+
+
+def validate_returns(returns, required, min_months=36):
+    """Make sure every asset in `required` has data, and keep only months where
+    ALL of them have a return. Raises a clear error instead of letting gaps
+    distort the risk numbers (a missing month would otherwise count as 0%)."""
+    missing = [k for k in required if k not in returns.columns]
+    if missing:
+        raise ValueError(f"No data for: {missing}. Add these columns to your price file "
+                         "or their Yahoo tickers in config.ASSETS.")
+    clean = returns[list(required)].dropna()
+    dropped = len(returns) - len(clean)
+    if dropped:
+        print(f"Dropped {dropped} month(s) with missing data; using {clean.index.min():%b %Y} to {clean.index.max():%b %Y}.")
+    if len(clean) < min_months:
+        raise ValueError(f"Only {len(clean)} complete months – at least {min_months} are needed for meaningful risk figures.")
+    return clean
 
 
 def check_data(returns):

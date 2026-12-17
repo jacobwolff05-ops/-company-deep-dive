@@ -92,6 +92,8 @@ BVV2_LIMITS = {
 # currency limit in BVV2).  # ASSUMPTION
 UNHEDGED_SHARE = {"EQ_GL": 1.0, "RE_GL": 1.0, "ALT": 0.5, "INFRA": 0.5}
 FX_LIMIT = 0.30
+# Limit per single company (Art. 54a BVV2 – verify against the current ordinance).
+SINGLE_POSITION_LIMITS = {"STOCK": 0.05}
 
 # The new position: how much of total assets goes into the company, and which
 # sleeve it is taken from.

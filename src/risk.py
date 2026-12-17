@@ -26,7 +26,10 @@ def add_position(weights, key, size, from_key):
 def portfolio_returns(returns, weights):
     """Monthly portfolio return = sum of (weight x asset return), rebalanced monthly."""
     w = pd.Series(weights, dtype=float)
-    return returns[w.index].mul(w, axis=1).sum(axis=1)
+    R = returns[w.index]
+    if R.isna().any().any():
+        raise ValueError("Returns contain missing values – run data.validate_returns() first.")
+    return R.mul(w, axis=1).sum(axis=1)
 
 
 # --------------------------------------------------------------------------- risk
@@ -38,6 +41,8 @@ def risk_contributions(returns, weights):
     """
     w = pd.Series(weights, dtype=float)
     R = returns[w.index]
+    if R.isna().any().any():
+        raise ValueError("Returns contain missing values – run data.validate_returns() first.")
     cov = R.cov() * 12                                # annualised covariance matrix
     port_vol = float(np.sqrt(w @ cov @ w))
     marginal = cov @ w / port_vol                     # marginal contribution to risk
@@ -119,14 +124,20 @@ def allocation_check(weights, strategy, bandwidths):
     return pd.DataFrame(rows, columns=["Asset class", "Actual", "Strategy", "Bandwidth", "Status"]).set_index("Asset class")
 
 
-def bvv2_check(weights, limits, unhedged_share, fx_limit):
-    """Compare category totals with the BVV2 limits from config.py."""
+def bvv2_check(weights, limits, unhedged_share, fx_limit, single_limits=None):
+    """Compare category totals with the BVV2 limits from config.py.
+
+    single_limits: optional {asset key: max weight} for single holdings,
+    e.g. {"STOCK": 0.05} for the 5% limit per company (Art. 54a BVV2)."""
     rows = []
     for cat, spec in limits.items():
         total = sum(weights.get(k, 0) for k in spec["members"])
         rows.append([cat, total, spec["max"], "OK" if total <= spec["max"] + 1e-9 else "BREACH"])
     fx = sum(weights.get(k, 0) * s for k, s in unhedged_share.items())
     rows.append(["Foreign currency unhedged", fx, fx_limit, "OK" if fx <= fx_limit + 1e-9 else "BREACH"])
+    for k, lim in (single_limits or {}).items():
+        wk = weights.get(k, 0)
+        rows.append([f"Single position: {k}", wk, lim, "OK" if wk <= lim + 1e-9 else "BREACH"])
     return pd.DataFrame(rows, columns=["Category", "Actual", "Limit", "Status"]).set_index("Category")
 
 
